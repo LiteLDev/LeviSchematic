@@ -1,6 +1,6 @@
 format = 4
 id = "github.com/LiteLDev/LeviSchematic"
-version = "1.2.0"
+version = "1.2.1"
 
 [info]
 name = "LeviSchematic"

@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-11-28
+
 ### Changed
 
 - Missing blocks no longer draw a validation Hull: the projection itself takes the missing-block color, and only an outline of the expected block's model (exact size, no expansion) remains.
@@ -65,7 +67,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 [#10]: https://github.com/LiteLDev/LeviSchematic/issues/10
 [#11]: https://github.com/LiteLDev/LeviSchematic/issues/11
 
-[Unreleased]: https://github.com/LiteLDev/LeviSchematic/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/LiteLDev/LeviSchematic/compare/v1.2.1...HEAD
+[1.2.1]: https://github.com/LiteLDev/LeviSchematic/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/LiteLDev/LeviSchematic/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/LiteLDev/LeviSchematic/compare/v1.0.3...v1.1.0
 [1.0.3]: https://github.com/LiteLDev/LeviSchematic/compare/v1.0.2...v1.0.3
