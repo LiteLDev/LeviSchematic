@@ -37,6 +37,8 @@ struct FakeWorld {
 
     bool ready(BlockPos origin) const;
 
+    Block const* plannedBlock(BlockPos pos) const;
+
     void                                             markDirty(BlockPos pos);
     BlockPos                                         transformedSize;
     std::unique_ptr<schematic::SchematicChunkSource> chunkSource;

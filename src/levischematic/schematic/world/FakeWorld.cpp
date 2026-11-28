@@ -17,21 +17,6 @@
 #include <stdexcept>
 
 namespace levischematic::render {
-namespace {
-BlockConnectionComponent const* connectionComponent(Block const& block) {
-
-
-    static auto const* id = static_cast<Bedrock::typeid_t<void> const*>(
-        ll::memory::SymbolView{"?id@?1???$type_id@XVBlockConnectionComponent@@@Bedrock@@YA?AV?$typeid_t@X@1@XZ@4V21@A"}
-            .resolve(true)
-    );
-    if (!id || id->value == UINT16_MAX)
-        throw std::runtime_error("Native block connection component type ID is unavailable.");
-    auto* base = block.mBlockType->mComponents->_findComponentBase(*id);
-    if (!base) return nullptr;
-    return &static_cast<BlockComponentStorage::ComponentInstance<BlockConnectionComponent>*>(base)->mValue;
-}
-} // namespace
 
 BlockPos transformedSizeFor(placement::PlacementInstance const& placement) {
     auto const size               = placement.asset->size;
@@ -270,7 +255,7 @@ void FakeWorld::advance(
         auto& chunk   = subChunks.at(util::encodeSubChunkKey(origin));
         auto  stamp   = visibilityStamp(placement, verification, origin);
         bool  current = chunk.epoch == verification.epoch && chunk.viewRevision == view.revision && chunk.stamp == stamp
-                     && chunk.visibilityOrigin == placement.origin;
+                    && chunk.visibilityOrigin == placement.origin;
         if (chunk.ready && current) {
             ++mVisibility;
             continue;
@@ -307,6 +292,13 @@ void FakeWorld::advance(
         auto key = util::subChunkKeyFromWorldPos(pos.x, pos.y, pos.z);
         if (--mConnectionPendingChunks.at(key) == 0) mConnectionPendingChunks.erase(key);
     }
+}
+Block const* FakeWorld::plannedBlock(BlockPos pos) const {
+    auto it = subChunks.find(util::subChunkKeyFromWorldPos(pos.x, pos.y, pos.z));
+    if (it == subChunks.end()) return nullptr;
+    for (auto const& entry : it->second.blocks)
+        if (entry.pos == pos) return entry.block;
+    return nullptr;
 }
 bool FakeWorld::ready(BlockPos origin) const {
     auto it = subChunks.find(util::encodeSubChunkKey(origin));

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Extended (powered) pistons and sticky pistons in projections were drawn retracted; the projection now shows the head-less base with the arm and head in front, as in vanilla.
+
 ## [1.2.0] - 2026-11-22
 
 ### Fixed
