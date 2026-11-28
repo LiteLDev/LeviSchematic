@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Extended (powered) pistons and sticky pistons in projections were drawn retracted; the projection now shows the head-less base with the arm and head in front, as in vanilla.
+- Block-entity projections (beds, shulker boxes, heads, banners, bells, item-frame contents, …) no longer blink out for a few frames when a nearby projected block changes (e.g. placing a block to fill the projection); they keep rendering while the affected sub-chunk is rebuilt.
 
 ## [1.2.0] - 2026-11-22
 

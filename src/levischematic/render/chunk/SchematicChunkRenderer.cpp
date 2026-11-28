@@ -650,7 +650,6 @@ void SchematicChunkRenderer::render(
     entry->blockEntities = {};
     if (mConfig.projection.alpha >= 1.0f) entry->blockEntities.skipped = "fully transparent";
     else if (!highlightReady) entry->blockEntities.skipped = "highlight configuration unavailable";
-    else if (entry->pendingBuildChunk) entry->blockEntities.skipped = "CPU build owns fake world";
     else {
         entry->blockEntities = submitBlockEntityHighlight([&] {
             auto const normal = _renderBlockEntities(renderContext, *entry->world, area, cameraTargetPosition, false);
