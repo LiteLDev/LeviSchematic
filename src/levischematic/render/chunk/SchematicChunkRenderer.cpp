@@ -111,6 +111,7 @@ void SchematicChunkRenderer::clearUnlocked() {
     mRetiredEntries.clear();
     mDiagnosticReasons.clear();
     mValidationHullRenderer.clear();
+    mValidationTint.clear();
     overlayTexture.mResourcePointerBlock.reset();
     overlayTexturePtr    = {};
     mLevel               = nullptr;
@@ -131,6 +132,7 @@ void SchematicChunkRenderer::renderValidationHull(
     auto hullConfig                       = mConfig;
     hullConfig.performance.frameBudgetMs *= 0.5;
     mValidationHullRenderer.renderPass(context, camera, placements, dimension, hullConfig, selection);
+    mValidationTint.update(placements, mConfig, dimension);
 }
 bool SchematicChunkRenderer::hasValidationHull(
     app::PlacementService const& placements,
@@ -179,7 +181,7 @@ std::size_t SchematicChunkRenderer::entryCount() const {
 bool SchematicChunkRenderer::prepareEntityComposite() {
     std::unique_lock lock(mMutex, std::try_to_lock);
     return lock.owns_lock() && !mSuspended && mConfig.projection.alpha < 1.0f && _ensureOverlayTexture()
-        && submitEditorHighlight(overlayTexture, mConfig);
+        && submitEditorHighlight(overlayTexture, mConfig, mShowMissing);
 }
 
 bool SchematicChunkRenderer::withEntityBlockSource(
@@ -223,6 +225,11 @@ void SchematicChunkRenderer::renderFrame(ScreenContext& screenContext, app::Plac
     }
 
     auto const dimensionId = static_cast<int>(player->getDimensionId());
+    mShowMissing           = placements.verification().allowsHullStatus(
+        verifier::VerificationStatus::MissingBlock,
+        mConfig.hull.alwaysShowMissing,
+        mConfig.hull.alwaysShowExtra
+    );
 
 
     auto placementLock = placements.tryLockPlacements();
@@ -598,7 +605,7 @@ void SchematicChunkRenderer::render(
     }
 
 
-    bool const highlightReady = _ensureOverlayTexture() && submitEditorHighlight(overlayTexture, mConfig);
+    bool const highlightReady = _ensureOverlayTexture() && submitEditorHighlight(overlayTexture, mConfig, mShowMissing);
 
     renderContext.mIgnoresLighting = true;
 
@@ -715,9 +722,9 @@ bool SchematicChunkRenderer::_renderBlocks(
         return false;
     }
 
-    auto textureList = RenderChunkGeometry::createTerrainTextureList(
-        static_cast<SubClientId>(renderContext.mScreenContext.subClientId)
-    );
+    auto textureList =
+        RenderChunkGeometry::createTerrainTextureList(static_cast<SubClientId>(renderContext.mScreenContext.subClientId)
+        );
     if (textureList.empty()) {
         logDiagnostic(entry->placementId, "renderBlocks aborted: terrain texture list is empty");
         return false;

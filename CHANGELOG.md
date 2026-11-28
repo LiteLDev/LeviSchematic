@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Missing blocks no longer draw a validation Hull: the projection itself takes the missing-block color, and only an outline of the expected block's model (exact size, no expansion) remains.
+- Wrong block, wrong state and extra blocks keep their Hull and now also tint the real block in the world with the status color; the Hull wireframe is a fixed 1×1×1 block cell instead of following the Hull expansion.
+
 ### Fixed
 
 - Extended (powered) pistons and sticky pistons in projections were drawn retracted; the projection now shows the head-less base with the arm and head in front, as in vanilla.

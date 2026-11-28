@@ -110,7 +110,8 @@ void logEditorHighlightSubmitSkipped(char const* what) {
 
 bool submitEditorHighlight(
     mce::ServerResourcePointer<dragon::ResolvedTextureResource> const& overlayTexture,
-    app::Config const&                                                 config
+    app::Config const&                                                 config,
+    bool                                                               showMissing
 ) {
     auto frameBuilderService = ServiceLocator<mce::framebuilder::FrameBuilder>::get();
     if (!frameBuilderService || !frameBuilderService.get()->enabled()) {
@@ -120,14 +121,9 @@ bool submitEditorHighlight(
         return false;
     }
 
-
+    auto const& tint = showMissing ? config.hull.missingColor : config.projection.color;
     mce::framebuilder::gamecomponents::EditorHighlightConfiguration::Style const style{
-        mce::Color{
-                   config.projection.color[0],
-                   config.projection.color[1],
-                   config.projection.color[2],
-                   config.projection.color[3]
-        },
+        mce::Color{tint[0], tint[1], tint[2], tint[3]},
         kOverlayEdgeColor,
         kOverlayEdgeColor,
         config.projection.alpha,

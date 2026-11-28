@@ -1,5 +1,10 @@
 #pragma once
 
+#include "levischematic/render/highlight/HullCacheState.h"
+#include "levischematic/shared/geometry/PositionUtils.h"
+#include "levischematic/verifier/model/VerifierTypes.h"
+#include "levischematic/workspace/config/Config.h"
+
 #include "mc/deps/core/math/Color.h"
 #include "mc/deps/core/math/Vec4.h"
 #include "mc/deps/minecraft_renderer/renderer/MaterialPtr.h"
@@ -9,10 +14,7 @@
 #include "mc/deps/minecraft_renderer/resources/ServerTexture.h"
 #include "mc/world/level/BlockPos.h"
 
-#include "levischematic/render/highlight/HullCacheState.h"
-#include "levischematic/shared/geometry/PositionUtils.h"
-#include "levischematic/verifier/model/VerifierTypes.h"
-#include "levischematic/workspace/config/Config.h"
+#include <array>
 #include <map>
 #include <memory>
 #include <optional>
@@ -39,14 +41,8 @@ class ValidationHullRenderer {
 public:
     using TextureVariant = std::variant<std::monostate, mce::TexturePtr, mce::ClientTexture, mce::ServerTexture>;
 
-    void renderPass(
-        ScreenContext&,
-        Vec3 const&,
-        app::PlacementService const&,
-        int dimension,
-        app::Config const&,
-        selection::SelectionOverlayView const&
-    );
+    void
+    renderPass(ScreenContext&, Vec3 const&, app::PlacementService const&, int dimension, app::Config const&, selection::SelectionOverlayView const&);
     bool contains(app::PlacementService const&, BlockPos const&, int dimension, app::Config const&) const;
     void clear() noexcept;
 
@@ -59,23 +55,22 @@ private:
         mce::Color color;
     };
 
-    void appendCube(
+    void
+    appendMissingOutline(std::vector<Vertex>& edges, BlockPos const& position, Block const* block, mce::Color color);
+
+    void appendHull(
         std::vector<Vertex>& vertices,
         std::vector<Vertex>& edges,
         BlockPos const&      position,
         Block const*         block,
         mce::Color           color
     );
+    static void
+    appendEdges(std::vector<Vertex>&, std::array<float, 3> const& lo, std::array<float, 3> const& hi, mce::Color);
     static void appendBox(std::vector<Vertex>&, Vec3 const& minimum, Vec3 const& maximum, mce::Color);
-    void        drawSelection(
-        ScreenContext&,
-        Tessellator&,
-        mce::MaterialPtr const&,
-        TextureVariant const&,
-        Vec3 const& cameraPosition,
-        selection::SelectionOverlayView const&,
-        app::Config::Selection const&
-    );
+    void
+    drawSelection(ScreenContext&, Tessellator&, mce::MaterialPtr const&, TextureVariant const&, Vec3 const& cameraPosition, selection::SelectionOverlayView const&, app::Config::Selection const&);
+
     void drawPlacementBoxes(
         ScreenContext&,
         Tessellator&,
@@ -101,17 +96,9 @@ private:
     };
     TextureVariant          resolveTexture(LevelRenderer*);
     mce::MaterialPtr const* resolveMaterial();
-    void                    draw(
-        ScreenContext&,
-        Tessellator&,
-        mce::MaterialPtr const&,
-        TextureVariant const&,
-        Vec3 const&,
-        app::PlacementService const&,
-        int dimension,
-        app::Config const&,
-        selection::SelectionOverlayView const&
-    );
+
+    void
+    draw(ScreenContext&, Tessellator&, mce::MaterialPtr const&, TextureVariant const&, Vec3 const&, app::PlacementService const&, int dimension, app::Config const&, selection::SelectionOverlayView const&);
     std::unordered_map<util::WorldBlockKey, Batch, util::WorldBlockKeyHash> mBatches;
     detail::HullCacheState                                                  mCache;
     bool                                                                    mTaskOverlay = false;

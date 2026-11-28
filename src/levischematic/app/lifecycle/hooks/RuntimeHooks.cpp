@@ -4,6 +4,7 @@
 #include "levischematic/interaction/worldedit/runtime/WorldInteractionHooks.h"
 #include "levischematic/presentation/hud/runtime/ProjectionHudHook.h"
 #include "levischematic/render/chunk/hooks/PreviewRenderHook.h"
+#include "levischematic/render/highlight/ValidationTint.h"
 
 #include "levischematic/app/lifecycle/hooks/TickHook.h"
 #include "levischematic/render/actor/ActorProjection.h"
@@ -21,6 +22,7 @@ void registerRuntimeHooks() {
     render::registerBlockEntityHighlight();
     render::registerActorProjectionHooks();
     registerPreviewRenderHooks();
+    render::registerValidationTintHooks();
     registerSelectionHooks();
     registerProjectionHudHooks();
 }
@@ -31,6 +33,7 @@ void unregisterRuntimeHooks() {
     unregisterWorldInteractionHooks();
     unregisterProjectionHudHooks();
     unregisterSelectionHooks();
+    render::unregisterValidationTintHooks();
     unregisterPreviewRenderHooks();
     render::unregisterActorProjectionHooks();
     render::unregisterBlockEntityHighlight();

@@ -5,6 +5,7 @@
 #include "levischematic/render/chunk/submission/SchematicChunkLayerSubmit.h"
 #include "levischematic/render/chunk/visibility/RenderVisibility.h"
 #include "levischematic/render/highlight/ValidationHullRenderer.h"
+#include "levischematic/render/highlight/ValidationTint.h"
 #include "levischematic/schematic/placement/model/PlacementModel.h"
 #include "levischematic/shared/scheduling/WorkBudget.h"
 #include "levischematic/workspace/config/Config.h"
@@ -61,11 +62,8 @@ class SchematicChunkRenderer {
 public:
     bool prepareEntityComposite();
 
-    bool withEntityBlockSource(
-        placement::PlacementId,
-        uint64_t contentRevision,
-        std::function<void(BlockSource&, BlockPos const&)> const&
-    );
+    bool
+    withEntityBlockSource(placement::PlacementId, uint64_t contentRevision, std::function<void(BlockSource&, BlockPos const&)> const&);
 
 
     struct DebugStats {
@@ -103,13 +101,8 @@ public:
     void renderFrame(ScreenContext& screenContext, app::PlacementService const& placements);
 
 
-    void renderValidationHull(
-        ScreenContext&,
-        Vec3 const&,
-        app::PlacementService const&,
-        int dimension,
-        selection::SelectionOverlayView const&
-    );
+    void
+    renderValidationHull(ScreenContext&, Vec3 const&, app::PlacementService const&, int dimension, selection::SelectionOverlayView const&);
 
     bool hasValidationHull(app::PlacementService const&, BlockPos const&, int dimension) const;
 
@@ -198,6 +191,7 @@ private:
     std::unordered_map<placement::PlacementId, std::string>     mDiagnosticReasons;
 
     ValidationHullRenderer mValidationHullRenderer;
+    ValidationTint         mValidationTint;
     app::Config            mConfig;
     size_t                 mPrepareStart = 0;
     size_t                 mFrameBuilds = 0, mFrameResorts = 0;
@@ -214,6 +208,7 @@ private:
     LevelRendererPlayer const*              mLevelRendererPlayer = nullptr;
     Dimension const*                        mDimension           = nullptr;
     bool                                    mSuspended           = true;
+    bool                                    mShowMissing         = false;
     TerrainMaterialVariationManagerResource mTerrainMaterials;
 
 

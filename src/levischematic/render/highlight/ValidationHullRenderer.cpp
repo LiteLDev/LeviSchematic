@@ -11,6 +11,8 @@
 #include "levischematic/schematic/world/FakeWorld.h"
 #include "levischematic/selection/model/SelectionState.h"
 
+#include "ll/api/service/Bedrock.h"
+
 #include "mc/client/gui/screens/ScreenContext.h"
 #include "mc/client/renderer/Tessellator.h"
 #include "mc/common/client/renderer/helpers/MeshHelpers.h"
@@ -20,7 +22,6 @@
 #include "mc/deps/renderer/ShaderColor.h"
 #include "mc/world/level/BlockPos.h"
 
-#include "ll/api/service/Bedrock.h"
 #include "mc/client/game/ClientInstance.h"
 #include "mc/client/gui/screens/InGamePlayScreen.h"
 #include "mc/client/gui/screens/ScreenContext.h"
@@ -98,7 +99,40 @@ std::pair<std::array<float, 3>, std::array<float, 3>> blockModelBounds(Block con
 }
 } // namespace
 
-void ValidationHullRenderer::appendCube(
+void ValidationHullRenderer::appendEdges(
+    std::vector<Vertex>&        edges,
+    std::array<float, 3> const& lo,
+    std::array<float, 3> const& hi,
+    mce::Color                  color
+) {
+    color.a = 1.0f;
+    for (auto const& edge : detail::makeBoxEdges(lo, hi, 0.0f)) {
+        edges.push_back({edge.minimum[0], edge.minimum[1], edge.minimum[2], {}, color});
+        edges.push_back({edge.maximum[0], edge.maximum[1], edge.maximum[2], {}, color});
+    }
+}
+
+void ValidationHullRenderer::appendMissingOutline(
+    std::vector<Vertex>& edges,
+    BlockPos const&      position,
+    Block const*         block,
+    mce::Color           color
+) {
+    auto const [shapeMin, shapeMax] = blockModelBounds(block);
+    std::array<float, 3> const lo{
+        static_cast<float>(position.x) + shapeMin[0],
+        static_cast<float>(position.y) + shapeMin[1],
+        static_cast<float>(position.z) + shapeMin[2]
+    };
+    std::array<float, 3> const hi{
+        static_cast<float>(position.x) + shapeMax[0],
+        static_cast<float>(position.y) + shapeMax[1],
+        static_cast<float>(position.z) + shapeMax[2]
+    };
+    appendEdges(edges, lo, hi, color);
+}
+
+void ValidationHullRenderer::appendHull(
     std::vector<Vertex>& vertices,
     std::vector<Vertex>& edges,
     BlockPos const&      position,
@@ -118,11 +152,12 @@ void ValidationHullRenderer::appendCube(
         static_cast<float>(position.z) + shapeMax[2] + expansion
     };
     appendBox(vertices, {lo[0], lo[1], lo[2]}, {hi[0], hi[1], hi[2]}, color);
-    color.a = 1.0f;
-    for (auto const& edge : detail::makeBoxEdges(lo, hi, 0.0f)) {
-        edges.push_back({edge.minimum[0], edge.minimum[1], edge.minimum[2], {}, color});
-        edges.push_back({edge.maximum[0], edge.maximum[1], edge.maximum[2], {}, color});
-    }
+    std::array<float, 3> const cellLo{
+        static_cast<float>(position.x),
+        static_cast<float>(position.y),
+        static_cast<float>(position.z)
+    };
+    appendEdges(edges, cellLo, {cellLo[0] + 1.0f, cellLo[1] + 1.0f, cellLo[2] + 1.0f}, color);
 }
 
 void ValidationHullRenderer::appendBox(
@@ -438,16 +473,23 @@ void ValidationHullRenderer::draw(
             if (cell.status == verifier::VerificationStatus::MissingBlock) color = config.hull.missingColor;
             if (cell.status == verifier::VerificationStatus::ExtraBlock) color = config.hull.extraColor;
 
-            BlockPos     local{pos.x - candidate.origin.x, pos.y - candidate.origin.y, pos.z - candidate.origin.z};
-            Block const* shapeBlock = cell.status == verifier::VerificationStatus::MissingBlock
-                                        ? cell.expected
-                                        : (cell.observed ? cell.observed : cell.expected);
-            if (cell.status == verifier::VerificationStatus::BlockMismatch
-                || cell.status == verifier::VerificationStatus::MissingBlock
-                || cell.status == verifier::VerificationStatus::ExtraBlock)
-                appendCube(batch.block, batch.edges, local, shapeBlock, {color[0], color[1], color[2], color[3]});
-            else if (cell.status == verifier::VerificationStatus::PropertyMismatch)
-                appendCube(batch.property, batch.edges, local, shapeBlock, {color[0], color[1], color[2], color[3]});
+            BlockPos         local{pos.x - candidate.origin.x, pos.y - candidate.origin.y, pos.z - candidate.origin.z};
+            mce::Color const rgba{color[0], color[1], color[2], color[3]};
+            Block const*     observed = cell.observed ? cell.observed : cell.expected;
+            switch (cell.status) {
+            case verifier::VerificationStatus::MissingBlock:
+                appendMissingOutline(batch.edges, local, cell.expected, rgba);
+                break;
+            case verifier::VerificationStatus::BlockMismatch:
+            case verifier::VerificationStatus::ExtraBlock:
+                appendHull(batch.block, batch.edges, local, observed, rgba);
+                break;
+            case verifier::VerificationStatus::PropertyMismatch:
+                appendHull(batch.property, batch.edges, local, observed, rgba);
+                break;
+            default:
+                break;
+            }
         }
         if (batch.cursor != candidate.chunk->cells.end()) continue;
         if (batch.block.empty() && batch.property.empty() && batch.edges.empty()) {
@@ -610,10 +652,10 @@ bool ValidationHullRenderer::contains(
     auto* cell = state.find(dimension, pos);
     return cell
         && verification.allowsHullStatus(cell->status, config.hull.alwaysShowMissing, config.hull.alwaysShowExtra)
-        && (((cell->status == verifier::VerificationStatus::BlockMismatch
-              || cell->status == verifier::VerificationStatus::MissingBlock
-              || cell->status == verifier::VerificationStatus::ExtraBlock)
-             && batch->second.blockMesh)
+        && ((cell->status == verifier::VerificationStatus::MissingBlock && batch->second.edgeMesh)
+            || ((cell->status == verifier::VerificationStatus::BlockMismatch
+                 || cell->status == verifier::VerificationStatus::ExtraBlock)
+                && batch->second.blockMesh)
             || (cell->status == verifier::VerificationStatus::PropertyMismatch && batch->second.propertyMesh));
 }
 void ValidationHullRenderer::renderPass(
